@@ -10,6 +10,51 @@
           }
         ]
       }
+    ],
+    "BeforeModel": [
+      {
+        "hooks": [
+          {
+            "name": "local-prompts-beforemodel",
+            "type": "command",
+            "command": "local-prompts hook gemini"
+          }
+        ]
+      }
+    ],
+    "AfterAgent": [
+      {
+        "hooks": [
+          {
+            "name": "local-prompts-afteragent",
+            "type": "command",
+            "command": "local-prompts hook gemini"
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "name": "local-prompts-sessionend",
+            "type": "command",
+            "command": "local-prompts hook gemini"
+          }
+        ]
+      }
+    ],
+    "AfterTool": [
+      {
+        "matcher": "^activate_skill$",
+        "hooks": [
+          {
+            "name": "local-prompts-aftertool",
+            "type": "command",
+            "command": "local-prompts hook gemini"
+          }
+        ]
+      }
     ]
   }
 }

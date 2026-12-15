@@ -5,6 +5,12 @@
       {
         "command": "local-prompts hook cursor"
       }
+    ],
+    "postToolUse": [
+      {
+        "matcher": "^(Read|read|read_file)$",
+        "command": "local-prompts hook cursor"
+      }
     ]
   }
 }
