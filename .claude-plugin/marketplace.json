@@ -1,0 +1,13 @@
+{
+  "name": "local-prompts",
+  "description": "Capture Claude Code prompts in your local prompt history.",
+  "owner": {
+    "name": "halkin-dev"
+  },
+  "plugins": [
+    {
+      "name": "local-prompts",
+      "source": "./plugins/claude"
+    }
+  ]
+}

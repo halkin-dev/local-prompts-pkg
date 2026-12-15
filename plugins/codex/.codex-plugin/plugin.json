@@ -1,0 +1,14 @@
+{
+  "name": "local-prompts",
+  "version": "0.1.0",
+  "description": "Save Codex prompts to your local prompt history.",
+  "author": {
+    "name": "halkin-dev"
+  },
+  "repository": "https://github.com/halkin-dev/local-prompts-pkg",
+  "interface": {
+    "displayName": "Local Prompts",
+    "shortDescription": "Save Codex prompts to your local history."
+  },
+  "hooks": "./hooks/hooks.json"
+}

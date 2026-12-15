@@ -1,0 +1,20 @@
+{
+  "name": "local-prompts",
+  "interface": {
+    "displayName": "Local Prompts"
+  },
+  "plugins": [
+    {
+      "name": "local-prompts",
+      "source": {
+        "source": "local",
+        "path": "./plugins/codex"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

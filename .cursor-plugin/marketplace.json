@@ -1,0 +1,12 @@
+{
+  "name": "local-prompts",
+  "owner": {
+    "name": "halkin-dev"
+  },
+  "plugins": [
+    {
+      "name": "local-prompts",
+      "source": "plugins/cursor"
+    }
+  ]
+}
