@@ -1,0 +1,21 @@
+{
+  "local-prompts": {
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "local-prompts hook antigravity"
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "^read_file$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "local-prompts hook antigravity"
+          }
+        ]
+      }
+    ]
+  }
+}

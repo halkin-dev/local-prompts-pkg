@@ -1,0 +1,11 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "local-prompts",
+  "displayName": "Local Prompts",
+  "version": "0.1.0",
+  "description": "Save Antigravity prompts to your local prompt history.",
+  "author": {
+    "name": "halkin-dev"
+  },
+  "repository": "https://github.com/halkin-dev/local-prompts-pkg"
+}

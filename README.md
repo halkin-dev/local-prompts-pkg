@@ -36,6 +36,14 @@ git clone --depth 1 https://github.com/halkin-dev/local-prompts-pkg.git && gemin
 
 Run this from a directory where Git can create `local-prompts-pkg`. Approve the extension when prompted and restart Gemini CLI. [Gemini CLI extension installation](https://geminicli.com/docs/extensions/reference/#install-an-extension)
 
+### Antigravity
+
+```sh
+agy plugin install https://github.com/halkin-dev/local-prompts-pkg/tree/main/plugins/antigravity
+```
+
+Start a new conversation so the hooks take effect. [Antigravity plugins](https://antigravity.google/docs/plugins#cli-shell-subcommands-agy-plugin)
+
 If you previously configured Local Prompts hooks manually for the same agent, remove those registrations before enabling the plugin so each event is captured once.
 
 ## Install the Local Prompts CLI
@@ -46,21 +54,22 @@ Install a CLI build that supports model labels and skill events before enabling 
 
 ## Verify capture
 
-Submit a test prompt in a new agent session and run `local-prompts list --json`. Check that the message appears once with the expected agent label and a model label when the client reports one. To check skill tracking, activate a skill in Claude Code or Gemini CLI, or have Cursor read a `SKILL.md` from a recognized skill directory. Refresh the desktop app's Skills view and check the count.
+Submit a test prompt in a new agent session and run `local-prompts list --json`. Check that the message appears once with the expected agent label and a model label when the client reports one. To check skill tracking, activate a skill in Claude Code or Gemini CLI, or have Cursor or Antigravity read a `SKILL.md` from a recognized skill directory. Refresh the desktop app's Skills view and check the count.
 
-Claude Code uses the selected session model and requires version 2.1.251 or later to track model switches. Gemini CLI uses the first model reported for the prompt. Codex supplies the active model with the prompt. Skill counts depend on the hook events the client emits. For Grok Build, use the [manual hook configuration](https://github.com/halkin-dev/local-prompts/blob/main/docs/hooks.md#grok-build).
+Claude Code uses the selected session model and requires version 2.1.251 or later to track model switches. Gemini CLI uses the first model reported for the prompt. Codex supplies the active model with the prompt, and Antigravity reports the invocation model at the start of the turn. Skill counts depend on the hook events the client emits. For Grok Build, use the [manual hook configuration](https://github.com/halkin-dev/local-prompts/blob/main/docs/hooks.md#grok-build).
 
 ## Share the packages
 
 - Codex and Claude Code have marketplace catalogs at [`.agents/plugins/marketplace.json`](.agents/plugins/marketplace.json) and [`.claude-plugin/marketplace.json`](.claude-plugin/marketplace.json). From a local checkout, add the repository root as the marketplace source.
 - Cursor has a [`.cursor-plugin/marketplace.json`](.cursor-plugin/marketplace.json) catalog. For local installation, copy the contents of `plugins/cursor`, including `.cursor-plugin/`, into `~/.cursor/plugins/local/local-prompts/` and reload Cursor. [Cursor plugin reference](https://cursor.com/docs/reference/plugins)
 - Gemini CLI users can install from a checkout. For GitHub Releases distribution, package the contents of `plugins/gemini` as a release asset with `gemini-extension.json` at the archive root. [Gemini CLI extension releases](https://geminicli.com/docs/extensions/releasing/)
+- Antigravity installs directly from the GitHub subdirectory URL or from a local checkout with `agy plugin install ./plugins/antigravity`. Validate changes with `agy plugin validate --strict ./plugins/antigravity`. [Build Antigravity plugins](https://antigravity.google/docs/build-plugins)
 
-For a self-contained, platform-specific package, place the target-matched CLI under the package's `bin/` directory and set the hook command to its quoted absolute path using the corresponding plugin root variable. Use `${PLUGIN_ROOT}` for Codex, `${CLAUDE_PLUGIN_ROOT}` for Claude Code, `${CURSOR_PLUGIN_ROOT}` for Cursor, and `${extensionPath}` for Gemini CLI. Preserve the executable bit on Unix and use the `.exe` suffix and the host's command syntax on Windows.
+For a self-contained, platform-specific package, place the target-matched CLI under the package's `bin/` directory and set the hook command to its quoted path. Use `${PLUGIN_ROOT}` for Codex, `${CLAUDE_PLUGIN_ROOT}` for Claude Code, `${CURSOR_PLUGIN_ROOT}` for Cursor, and `${extensionPath}` for Gemini CLI; Antigravity runs plugin hooks with the plugin root as the working directory, so use a relative `./bin/local-prompts` path (or `.\bin\local-prompts.exe` on Windows). Preserve the executable bit on Unix and use the `.exe` suffix and the host's command syntax on Windows.
 
 ## Extend the scaffold
 
-Each package owns its manifest and `hooks/hooks.json`. Keep prompt parsing and persistence in the Rust CLI. To add an agent, find its prompt-submission event, implement and test its input and output contract in the Local Prompts CLI, and register the command in a new package under `plugins/`. Add a catalog entry where the agent supports one.
+Each package owns its manifest and `hooks/hooks.json` (or root `hooks.json` for Antigravity). Keep prompt parsing and persistence in the Rust CLI. To add an agent, find its prompt-submission event, implement and test its input and output contract in the Local Prompts CLI, and register the command in a new package under `plugins/`. Add a catalog entry where the agent supports one.
 
 With the updated `local-prompts` on `PATH`, run `node --test tests/hooks.test.mjs` using Node.js 22.13 or later to check prompt capture, model labels, and skill counts against temporary libraries.
 

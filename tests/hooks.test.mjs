@@ -7,6 +7,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 
 const hookOutput = {
+  antigravity: '{}\n',
   claude: '',
   codex: '',
   cursor: '{"continue":true}\n',
@@ -22,8 +23,12 @@ function setup(t, client) {
     env: { ...process.env, HOME: cwd, USERPROFILE: cwd, LOCAL_PROMPTS_DB: path },
     encoding: 'utf8',
   };
-  const config = new URL(`../plugins/${client}/hooks/hooks.json`, import.meta.url);
-  const { hooks } = JSON.parse(readFileSync(config, 'utf8'));
+  const config = new URL(
+    client === 'antigravity' ? '../plugins/antigravity/hooks.json' : `../plugins/${client}/hooks/hooks.json`,
+    import.meta.url,
+  );
+  const parsed = JSON.parse(readFileSync(config, 'utf8'));
+  const hooks = client === 'antigravity' ? parsed['local-prompts'] : parsed.hooks;
 
   return {
     cwd,
@@ -32,15 +37,24 @@ function setup(t, client) {
       assert.equal(hooks[event].length, 1);
       const [registration] = hooks[event];
       assert.equal(registration.matcher, matcher);
-      if (client !== 'cursor') {
+      let command;
+      if (client === 'cursor') {
+        ({ command } = registration);
+      } else if (client === 'antigravity' && matcher === undefined) {
+        assert.equal(registration.type, 'command');
+        ({ command } = registration);
+      } else {
         assert.equal(registration.hooks.length, 1);
         assert.equal(registration.hooks[0].type, 'command');
+        ({ command } = registration.hooks[0]);
       }
-      const { command } = client === 'cursor' ? registration : registration.hooks[0];
+      const input = client === 'antigravity'
+        ? { hookEventName: event, ...payload }
+        : { hook_event_name: event, ...payload };
       const result = spawnSync(command, {
         ...options,
         shell: true,
-        input: JSON.stringify({ hook_event_name: event, ...payload }),
+        input: JSON.stringify(input),
       });
       assert.equal(result.status, 0, result.error?.message ?? result.stderr);
       assert.equal(result.stderr, '');
@@ -88,6 +102,7 @@ test('Claude hooks track model switches, session cleanup, and both skill invocat
   const { cwd, hook, prompts, skills } = setup(t, 'claude');
   const session = { session_id: 'claude-session', cwd };
   installSkill(cwd, 'claude', 'slash-fixture');
+  installSkill(cwd, 'claude', 'tool-fixture');
   hook('SessionStart', { ...session, model: 'sonnet' });
   hook('UserPromptSubmit', { ...session, prompt: '  Claude\nInitial prompt\n' });
   hook('PostModelSwitch', { ...session, to_model: 'opus' });
@@ -149,7 +164,8 @@ test('Cursor hooks prefer the model ID and count recognized skill reads', (t) =>
 });
 
 test('Gemini hooks associate the first model with its prompt and count successful activations', (t) => {
-  const { hook, prompts, skills } = setup(t, 'gemini');
+  const { cwd, hook, prompts, skills } = setup(t, 'gemini');
+  installSkill(cwd, 'gemini', 'activate-fixture');
   const session = { session_id: 'gemini-session' };
   const completed = { session_id: 'gemini-completed' };
   const ended = { session_id: 'gemini-ended' };
@@ -176,4 +192,74 @@ test('Gemini hooks associate the first model with its prompt and count successfu
   assert.ok(labels.get(prompt).includes('gemini-first'));
   assert.ok(entries.every((entry) => !entry.labels.includes('gemini-later')));
   assert.deepEqual(skills(), { 'activate-fixture': 1 });
+});
+
+test('Antigravity hooks save initial top-level prompts with the model and count skill reads', (t) => {
+  const { cwd, hook, prompts, skills } = setup(t, 'antigravity');
+  const skill = installSkill(cwd, 'agents', 'read-fixture');
+  const prompt = '  Antigravity\nSample prompt\n';
+  const conversation = {
+    conversationId: 'antigravity-conversation',
+    rootConversationId: 'antigravity-conversation',
+    cwd,
+    workspacePaths: [cwd],
+    modelName: 'gemini-3.6-flash-medium',
+  };
+  hook('PreInvocation', {
+    ...conversation,
+    invocationNum: 0,
+    initialNumSteps: 1,
+    lastUserInput: prompt,
+  });
+  hook('PreInvocation', {
+    ...conversation,
+    invocationNum: 1,
+    initialNumSteps: 3,
+    lastUserInput: prompt,
+  });
+  hook('PreInvocation', {
+    ...conversation,
+    conversationId: 'antigravity-subagent',
+    invocationNum: 0,
+    initialNumSteps: 1,
+    lastUserInput: 'Subagent task prompt',
+  });
+  const readSkill = {
+    ...conversation,
+    stepIdx: 2,
+    toolCall: {
+      id: 'antigravity-tool',
+      name: 'read_file',
+      args: { Path: skill },
+    },
+  };
+  hook('PostToolUse', { ...readSkill, error: '' }, '^read_file$');
+  hook('PostToolUse', { ...readSkill, error: '' }, '^read_file$');
+  hook('PostToolUse', {
+    ...conversation,
+    stepIdx: 3,
+    error: 'file not found',
+    toolCall: {
+      id: 'antigravity-failed-tool',
+      name: 'read_file',
+      args: { Path: skill },
+    },
+  }, '^read_file$');
+  hook('PostToolUse', {
+    ...conversation,
+    stepIdx: 4,
+    error: '',
+    toolCall: {
+      id: 'antigravity-other-tool',
+      name: 'read_file',
+      args: { Path: join(cwd, 'other', 'SKILL.md') },
+    },
+  }, '^read_file$');
+
+  const entries = prompts();
+  assert.equal(entries.length, 1);
+  assert.equal(entries[0].message, prompt);
+  assert.ok(entries[0].labels.includes('antigravity'));
+  assert.ok(entries[0].labels.includes('gemini-3.6-flash-medium'));
+  assert.deepEqual(skills(), { 'read-fixture': 1 });
 });
